@@ -1,5 +1,7 @@
+#!/usr/bin/env node
 'use strict';
-// No package manager or network. This installer writes only two personal Claude Code entries.
+// Run with `npx github:42aditya31/redesign-claude-skill` or `node install.cjs` from the extracted folder.
+// The installer itself makes no network requests and has no dependencies. It writes only two personal Claude Code entries.
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
@@ -11,11 +13,18 @@ function directory(f){
   const s=stat(f);
   if(s)ensure(s.isDirectory()&&!s.isSymbolicLink(),'Expected a real directory at '+f);
 }
-// Only replace verified, unmodified files from the previous release.
+// Only replace verified, unmodified files from an earlier release.
+// When you change SKILL.md or guard.cjs, add the hashes of the release being replaced to these lists.
 function upgrade(data,dst){
   const previous=new Map([
-    [join(dst,'SKILL.md'),'338ae09f4dc38e41d38037aa329fb2423ef88090ec91120756252ebe391aae5a'],
-    [join(dst,'guard.cjs'),'50cb859db72ed572ede82d3e395fb8260266167921ee080dee0fedc2c7cabd63']
+    [join(dst,'SKILL.md'),[
+      '338ae09f4dc38e41d38037aa329fb2423ef88090ec91120756252ebe391aae5a', // v1.0
+      '0807fd8fae71b028e739ec5adf4d65395fbeb367cd0736022841b2c03ff623bd'  // v1.1.0
+    ]],
+    [join(dst,'guard.cjs'),[
+      '50cb859db72ed572ede82d3e395fb8260266167921ee080dee0fedc2c7cabd63', // v1.0
+      '0ea263b5f1d0067d7905b9e5e6921bc0971697ba6b8c5583ef41a63801c2ef5b'  // v1.1.0
+    ]]
   ]);
   const updates=[];
   for(const [f,desired] of data){
@@ -24,7 +33,7 @@ function upgrade(data,dst){
     const original=fs.readFileSync(f);
     if(original.equals(desired))continue;
     const hash=crypto.createHash('sha256').update(original).digest('hex');
-    ensure(previous.get(f)===hash,'Existing installation differs. No files changed. Check '+f);
+    ensure((previous.get(f)||[]).includes(hash),'Existing installation differs. No files changed. Check '+f);
     updates.push({f,original,desired});
   }
   if(!updates.length)return false;
@@ -66,7 +75,7 @@ function install(){
   const data=new Map();
   for(const rel of ['SKILL.md','guard.cjs','references/The-Art-of-Seeing-Claude-Code.md']){
     const src=join(__dirname,'redesign',rel);
-    ensure(stat(src)?.isFile()&&!stat(src).isSymbolicLink(),'Missing package file. Extract the entire ZIP first.');
+    ensure(stat(src)?.isFile()&&!stat(src).isSymbolicLink(),'Missing package file. Run npx github:42aditya31/redesign-claude-skill or extract the entire ZIP first.');
     data.set(join(dst,rel),fs.readFileSync(src));
   }
   ensure(crypto.createHash('sha256').update(data.get(join(dst,'references','The-Art-of-Seeing-Claude-Code.md'))).digest('hex')==='c3cb4c9bdeae61595dbff1734fea73c8a4301e8da03eab3c5abf7c6edd1b51c7','Guide content differs. Use the original extracted files.');

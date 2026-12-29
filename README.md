@@ -18,16 +18,30 @@ The preview guard automatically looks for these three names under the project an
 
 The `/redesign` skill is by [Aditya Sharma](https://www.linkedin.com/in/42aditya31). Other tools retain their original authorship. The clickable skill credit appears in the preview’s review controls, separate from your product design. Your files and source UI receive no watermark or branding.
 
-## Set up once
+## Install with one command
 
-Use a current local Claude Code installation with skill forks and agent hooks. Use Node.js 18 or newer already on your machine. Run setup in the same operating system and user account that runs Claude Code. Extract the entire ZIP into a separate folder such as Downloads, **outside your codebase**. No administrator access or package installation is needed.
+```sh
+npx github:42aditya31/redesign-claude-skill
+```
 
-- **Windows** — Open the extracted Claude-Redesign folder and double-click **Install-Windows.cmd**. If you prefer a terminal, open that folder in PowerShell and run `node .\install.cjs`.
-- **macOS, Linux or WSL** — Open the extracted Claude-Redesign folder in that environment’s terminal and run `node ./install.cjs`. For Claude Code in WSL, use this option inside WSL.
+Run it in any terminal: PowerShell, Command Prompt, macOS, Linux or WSL. npm asks once to confirm the download. Then restart Claude Code in your project and type `/redesign`.
 
-Already installed the previous release? Close Claude Code and run this installer once. It upgrades an exact, unmodified copy of the earlier release. It refuses to overwrite customized files.
+You need Node.js 18 or newer and Git. Use a current local Claude Code installation with skill forks and agent hooks. Run the command in the same operating system and user account that runs Claude Code. For Claude Code in WSL, run it inside WSL. No administrator access is needed. The installer itself makes no network requests and adds no dependencies.
 
-Restart Claude Code in the project root. Type `/redesign` in the Claude Code prompt. The command is local to your user account on this machine. You can remove the extracted installer folder after installation.
+**Update:** Close Claude Code and run the same command again. It upgrades an exact, unmodified copy of an earlier release. It refuses to overwrite customized files.
+
+### Install from the ZIP instead
+
+Download the ZIP from GitHub and extract the whole folder somewhere such as Downloads, **outside your codebase**.
+
+- **Windows**: Open the extracted Claude-Redesign folder and double-click **Install-Windows.cmd**. Or open that folder in PowerShell and run `node .\install.cjs`.
+- **macOS, Linux or WSL**: Open the extracted Claude-Redesign folder in that environment’s terminal and run `node ./install.cjs`.
+
+You can delete the extracted folder after installation.
+
+## Use it
+
+Restart Claude Code in the project root. Type `/redesign` in the Claude Code prompt. The command is local to your user account on this machine.
 
 | Command | Scope |
 | --- | --- |

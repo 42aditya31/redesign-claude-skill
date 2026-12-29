@@ -1,0 +1,4 @@
+# Keep LF everywhere. The installer and guard verify file hashes, and the
+# install.cjs shebang breaks with CRLF on macOS and Linux.
+* text=auto eol=lf
+*.cmd text eol=crlf
