@@ -1,12 +1,38 @@
 #!/usr/bin/env node
 'use strict';
-// Run with `npx github:42aditya31/redesign-claude-skill` or `node install.cjs` from the extracted folder.
+// Run with `npx github:42aditya31/redesign-claude-skill`, or `node install.cjs` from a downloaded copy.
 // The installer itself makes no network requests and has no dependencies. It writes only two personal Claude Code entries.
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const join=path.join;
+let VERSION='';
+try{VERSION=require('./package.json').version;}catch{/* Shown without a version. */}
+// SHA-256 of the bundled guide with LF line endings. Keep in step with GUIDE_SHA in skills/redesign/guard.cjs.
+const GUIDE_SHA='73658f35f274ef7c978a69041cdcb150760397aa9a18f4f0c1db957c4da411c3';
+// The repository's SKILL.md names the plugin's agent. A personal install uses the bare agent name.
+const PLUGIN_AGENT='agent: redesign:art-of-seeing-preview', PERSONAL_AGENT='agent: art-of-seeing-preview';
+// SHA-256 of installed files from every release, so an unmodified install can be upgraded.
+// Before each release, add this release's hashes (test/smoke.cjs prints any that are missing).
+const KNOWN={
+  'SKILL.md':[
+    '338ae09f4dc38e41d38037aa329fb2423ef88090ec91120756252ebe391aae5a', // v1.0
+    '0807fd8fae71b028e739ec5adf4d65395fbeb367cd0736022841b2c03ff623bd', // v1.1.0
+    '45a845fd5bfe09bb7d15f903bc15bb7032b8486fa7116f9c2b8da53a5193790c'  // v1.2.0
+  ],
+  'guard.cjs':[
+    '50cb859db72ed572ede82d3e395fb8260266167921ee080dee0fedc2c7cabd63', // v1.0
+    '0ea263b5f1d0067d7905b9e5e6921bc0971697ba6b8c5583ef41a63801c2ef5b', // v1.1.0
+    '94576104cc0ab8dcb425faa55cae5446b00f15d7dc51067a8ee67d0794067575'  // v1.2.0
+  ],
+  'references/The-Art-of-Seeing-Claude-Code.md':[
+    '5c700c83314257a926564474694e269ae8a26fa609bf9254d8f21d09ff976859', // v1.0 and v1.1.0 (LF)
+    '73658f35f274ef7c978a69041cdcb150760397aa9a18f4f0c1db957c4da411c3'  // v1.2.0
+  ]
+};
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const lf=b=>Buffer.from(b.toString('utf8').replace(/\r\n/g,'\n'));
 function stat(f){try{return fs.lstatSync(f);}catch(e){if(e.code!=='ENOENT')throw e;return null;}}
 function ensure(ok,why){if(!ok)throw Error(why);}
 function directory(f){
@@ -14,26 +40,15 @@ function directory(f){
   if(s)ensure(s.isDirectory()&&!s.isSymbolicLink(),'Expected a real directory at '+f);
 }
 // Only replace verified, unmodified files from an earlier release.
-// When you change SKILL.md or guard.cjs, add the hashes of the release being replaced to these lists.
-function upgrade(data,dst){
-  const previous=new Map([
-    [join(dst,'SKILL.md'),[
-      '338ae09f4dc38e41d38037aa329fb2423ef88090ec91120756252ebe391aae5a', // v1.0
-      '0807fd8fae71b028e739ec5adf4d65395fbeb367cd0736022841b2c03ff623bd'  // v1.1.0
-    ]],
-    [join(dst,'guard.cjs'),[
-      '50cb859db72ed572ede82d3e395fb8260266167921ee080dee0fedc2c7cabd63', // v1.0
-      '0ea263b5f1d0067d7905b9e5e6921bc0971697ba6b8c5583ef41a63801c2ef5b'  // v1.1.0
-    ]]
-  ]);
+function upgrade(data,known){
   const updates=[];
   for(const [f,desired] of data){
     const info=stat(f);
     ensure(info?.isFile() && !info.isSymbolicLink() && info.nlink===1,'Existing installation differs. No files changed. Check '+f);
     const original=fs.readFileSync(f);
-    if(original.equals(desired))continue;
-    const hash=crypto.createHash('sha256').update(original).digest('hex');
-    ensure((previous.get(f)||[]).includes(hash),'Existing installation differs. No files changed. Check '+f);
+    if(lf(original).equals(desired))continue;
+    const hashes=known.get(f)||[];
+    ensure(hashes.includes(sha(original))||hashes.includes(sha(lf(original))),'Existing installation differs. No files changed. Check '+f);
     updates.push({f,original,desired});
   }
   if(!updates.length)return false;
@@ -57,7 +72,7 @@ function upgrade(data,dst){
   return true;
 }
 function install(){
-  console.log('/redesign v1.1.0 by Aditya Sharma\nhttps://www.linkedin.com/in/42aditya31');
+  console.log('/redesign'+(VERSION?' v'+VERSION:'')+' by Aditya Sharma\nhttps://www.linkedin.com/in/42aditya31');
   ensure(Number(process.versions.node.split('.')[0])>=18,'Use Node.js 18 or newer.');
   const h=fs.realpathSync.native(os.homedir());
   const base=process.env.CLAUDE_CONFIG_DIR?path.resolve(process.env.CLAUDE_CONFIG_DIR):join(h,'.claude');
@@ -72,19 +87,26 @@ function install(){
   for(const dir of [skills,agents,dst,join(dst,'references')])directory(dir);
   for(const f of [join(base,'commands','redesign.md'),join(base,'commands','redesign','SKILL.md')])
     ensure(!stat(f),'A personal /redesign command already exists at '+f+'. No files changed.');
-  const data=new Map();
-  for(const rel of ['SKILL.md','guard.cjs','references/The-Art-of-Seeing-Claude-Code.md']){
-    const src=join(__dirname,'redesign',rel);
-    ensure(stat(src)?.isFile()&&!stat(src).isSymbolicLink(),'Missing package file. Run npx github:42aditya31/redesign-claude-skill or extract the entire ZIP first.');
-    data.set(join(dst,rel),fs.readFileSync(src));
+  const data=new Map(), known=new Map();
+  for(const rel of Object.keys(KNOWN)){
+    const src=join(__dirname,'skills','redesign',rel);
+    ensure(stat(src)?.isFile()&&!stat(src).isSymbolicLink(),'Missing package file. Run npx github:42aditya31/redesign-claude-skill, or download the whole repository.');
+    let buf=lf(fs.readFileSync(src));
+    if(rel==='SKILL.md'){
+      const text=buf.toString('utf8');
+      ensure(text.split(PLUGIN_AGENT).length===2,'Unexpected SKILL.md. Use the original files.');
+      buf=Buffer.from(text.replace(PLUGIN_AGENT,()=>PERSONAL_AGENT));
+    }
+    data.set(join(dst,rel),buf);
+    known.set(join(dst,rel),KNOWN[rel]);
   }
-  ensure(crypto.createHash('sha256').update(data.get(join(dst,'references','The-Art-of-Seeing-Claude-Code.md'))).digest('hex')==='c3cb4c9bdeae61595dbff1734fea73c8a4301e8da03eab3c5abf7c6edd1b51c7','Guide content differs. Use the original extracted files.');
-  const tpl=fs.readFileSync(join(__dirname,'agent.template.md'),'utf8');
+  ensure(sha(data.get(join(dst,'references','The-Art-of-Seeing-Claude-Code.md')))===GUIDE_SHA,'Guide content differs. Use the original files.');
+  const tpl=lf(fs.readFileSync(join(__dirname,'agent.template.md'))).toString('utf8');
   const config=tpl.replace('__NODE__',()=>JSON.stringify(process.execPath)).replace('__GUARD__',()=>JSON.stringify(join(dst,'guard.cjs')));
   data.set(ag,Buffer.from(config));
   if(stat(dst)||stat(ag)){
-    const upgraded=upgrade(data,dst);
-    console.log((upgraded?'Updated to v1.1.0.':'Already installed.')+' Open a fresh Claude Code session and type /redesign.');
+    const upgraded=upgrade(data,known);
+    console.log((upgraded?'Updated'+(VERSION?' to v'+VERSION:'')+'.':'Already installed.')+' Open a fresh Claude Code session and type /redesign.');
     return;
   }
   const created=[],files=[];
@@ -106,4 +128,7 @@ function install(){
   }
   console.log('Installed personal /redesign.\nSkill: '+dst+'\nPreview agent: '+ag+'\nOpen a fresh Claude Code session in your project and type /redesign.\nOnly approve the new Redesign.html under '+join(h,'Claude-Redesigns')+'.');
 }
-try{install();}catch(e){console.error('Setup stopped. '+e.message);process.exitCode=1;}
+if(require.main===module){
+  try{install();}catch(e){console.error('Setup stopped. '+e.message);process.exitCode=1;}
+}
+module.exports={GUIDE_SHA,KNOWN};

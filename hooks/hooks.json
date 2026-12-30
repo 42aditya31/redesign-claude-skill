@@ -1,0 +1,18 @@
+{
+  "description": "Write guard for the /redesign preview agent. It ignores every other session and agent.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/skills/redesign/guard.cjs", "--plugin"],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "redesign-claude-skill",
+  "owner": {
+    "name": "Aditya Sharma",
+    "url": "https://www.linkedin.com/in/42aditya31"
+  },
+  "metadata": {
+    "description": "The /redesign plugin for Claude Code by Aditya Sharma."
+  },
+  "plugins": [
+    {
+      "name": "redesign",
+      "source": "./",
+      "description": "Redesigns an existing app's UI as one offline HTML file, with current screens beside proposed ones. Reads the project and never edits it."
+    }
+  ]
+}

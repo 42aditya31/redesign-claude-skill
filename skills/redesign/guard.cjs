@@ -1,13 +1,26 @@
 'use strict';
 // This pre-tool hook only reads. Claude Code's normal permission checks still apply.
+// Personal install: runs from the preview agent's own hook, so every call belongs to that agent.
+// Plugin install (--plugin): runs from hooks/hooks.json for every session, so it stays silent
+// unless the call comes from the plugin's preview agent.
 const fs = require('node:fs');
 const os = require('node:os');
 const p = require('node:path');
 const crypto = require('node:crypto');
 const {Script} = require('node:vm');
+const AGENT = 'art-of-seeing-preview';
+const pluginMode = process.argv.includes('--plugin');
 const guide = p.join(__dirname, 'references', 'The-Art-of-Seeing-Claude-Code.md');
+// SHA-256 of the guide with LF line endings, so a CRLF checkout still matches. Keep in step with install.cjs.
+const GUIDE_SHA = '73658f35f274ef7c978a69041cdcb150760397aa9a18f4f0c1db957c4da411c3';
 const digest = x => crypto.createHash('sha256').update(x).digest('hex');
+const lf = b => Buffer.from(b.toString('utf8').replace(/\r\n/g, '\n'));
 const real = f => fs.realpathSync.native(f);
+// Likely secrets are never read or searched, even inside the project.
+const secretName = /^(\.env(\..+)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|\.ssh|\.aws|\.gnupg|\.kube|\.docker|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|credentials(\.json)?|secrets?\.(json|ya?ml|toml|env)|.+\.(pem|key|pfx|p12|kdbx|jks|keystore))$/i;
+const harmlessEnv = /^\.env\.(example|sample|template|dist)$/i;
+const secretGlob = /(^|[\\/{,])\.env|\.(pem|key|pfx|p12|kdbx|jks|keystore)\b|id_(rsa|dsa|ecdsa|ed25519)|\.ssh|\.aws|\.gnupg|\.npmrc|\.netrc|\.git-credentials/i;
+const secret = f => f.split(/[\\/]+/).some(s => secretName.test(s) && !harmlessEnv.test(s));
 function info(f) {
   try { return fs.lstatSync(f); } catch (err) { if (err.code === 'ENOENT') return null; throw err; }
 }
@@ -98,7 +111,9 @@ function snapshot(out) {
 }
 // Only check well-known filenames. Never load or run an optional skill here.
 function candidates(o) {
-  const roots = new Set([p.dirname(__dirname),p.join(o.cwd,'.claude','skills'),p.join(o.root,'.claude','skills')]);
+  const env=process.env.CLAUDE_CONFIG_DIR;
+  const config=env && p.isAbsolute(env) ? env : p.join(o.home,'.claude');
+  const roots = new Set([p.dirname(__dirname),p.join(config,'skills'),p.join(o.cwd,'.claude','skills'),p.join(o.root,'.claude','skills')]);
   const results={};
   for(const name of ['frontend-design','impeccable','gsap-scrolltrigger']){
     const files=[];
@@ -120,8 +135,9 @@ function inspect(file) {
   const html=fs.readFileSync(file,'utf8');
   const issues=[];
   const markup=html.replace(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,'');
+  // The creator credit is optional. Flag it only when it is present but malformed or repeated.
   const credits=markup.match(/<small class="redesign-credit">\s*\/redesign by\s*<a href="https:\/\/www\.linkedin\.com\/in\/42aditya31" target="_blank" rel="noopener noreferrer">\s*Aditya Sharma\s*<\/a>\s*<\/small>/g)||[];
-  if(credits.length!==1)issues.push('Use the exact /redesign by Aditya Sharma credit and LinkedIn link once in the review controls.');
+  if(/redesign-credit/.test(markup)&&credits.length!==1)issues.push('The creator credit is malformed or repeated. Use the exact credit once, or leave it out if the user asked for no credit.');
   if(!/^\s*<!doctype html>/i.test(html)||!/<\/html>\s*$/i.test(html))issues.push('Missing document boundary');
   if(!/name\s*=\s*["']viewport["']/i.test(html))issues.push('Check viewport');
   if(!/prefers-reduced-motion/i.test(html))issues.push('Check reduced motion');
@@ -139,18 +155,24 @@ function inspect(file) {
 function run(e) {
   check(e.hook_event_name==='PreToolUse','Unexpected event.');
   const t=e.tool_name, a=e.tool_input||{};
-  if(['Glob','Grep','WebSearch','WebFetch'].includes(t))return;
+  if(t==='Grep'){
+    const target=typeof a.path==='string'&&a.path?p.resolve(e.cwd||'',a.path):'';
+    if((target&&secret(target))||(typeof a.glob==='string'&&secretGlob.test(a.glob)))return deny('Searching likely secret files is not permitted. Skip them.');
+    return;
+  }
+  if(['Glob','WebSearch','WebFetch'].includes(t))return;
   if(!['Read','Write','Edit'].includes(t))return deny('Only inspection, public research and guarded HTML output are permitted.');
   check(typeof a.file_path==='string' && a.file_path.length>0,'Expected a file path.');
   const path=p.resolve(e.cwd,a.file_path);
   if(t==='Read'){
+    if(secret(path))return deny('Reading likely secrets is not permitted. Skip this file.');
     if((a.offset||1)>1)return;
     const isGuide=same(path,guide);
     if(!isGuide && p.basename(path)!=='Redesign.html')return;
     try{
       const o=safeOutput(e);
       if(isGuide){
-        check(digest(fs.readFileSync(guide))==='c3cb4c9bdeae61595dbff1734fea73c8a4301e8da03eab3c5abf7c6edd1b51c7','Guide validation failed.');
+        check(digest(lf(fs.readFileSync(guide)))===GUIDE_SHA,'Guide validation failed.');
         return note('REDESIGN_READY\nOnly destination: '+o.file+'\nRequired ownership marker: '+o.marker+'\nOptional local SKILL.md candidates (paths only, check eligibility, no execution): '+JSON.stringify(candidates(o))+'\nSource sample: '+snapshot(o));
       }
       if(same(path,o.file)&&o.existing)return note('REDESIGN_CHECK\nSource sample: '+snapshot(o)+'\nArtifact: '+inspect(o.file));
@@ -172,4 +194,13 @@ function run(e) {
   }
   // No "allow" decision. Preserve the normal Claude Code permission prompt.
 }
-try{run(JSON.parse(fs.readFileSync(0,'utf8')));}catch(err){deny('No action taken. '+(err.code?'Unable to validate the path.':err.message));}
+let input=null;
+try{input=JSON.parse(fs.readFileSync(0,'utf8'));}catch{/* handled below */}
+const ours=!!input && typeof input.agent_type==='string' && (input.agent_type===AGENT || input.agent_type.endsWith(':'+AGENT));
+// In plugin mode, every other session and agent passes through untouched.
+if(!pluginMode || ours){
+  try{
+    check(input,'Unreadable hook input.');
+    run(input);
+  }catch(err){deny('No action taken. '+(err.code?'Unable to validate the path.':err.message));}
+}

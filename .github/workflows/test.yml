@@ -1,0 +1,30 @@
+name: Install test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [18, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the upgrade test rebuilds v1.1.0 from history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Smoke test (installer, upgrade, guard)
+        run: node test/smoke.cjs
+      - name: Install through npx, as users do
+        shell: bash
+        run: |
+          npm pack --silent
+          export CLAUDE_CONFIG_DIR="$RUNNER_TEMP/claude-npx"
+          npx --yes ./redesign-claude-skill-*.tgz | tee out.txt
+          grep -q "Installed personal /redesign" out.txt

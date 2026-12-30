@@ -1,0 +1,13 @@
+{
+  "name": "redesign",
+  "version": "1.2.0",
+  "description": "Redesigns an existing app's UI as one offline HTML file, with current screens beside proposed ones. Reads the project and never edits it.",
+  "author": {
+    "name": "Aditya Sharma",
+    "url": "https://www.linkedin.com/in/42aditya31"
+  },
+  "homepage": "https://github.com/42aditya31/redesign-claude-skill#readme",
+  "repository": "https://github.com/42aditya31/redesign-claude-skill",
+  "license": "MIT",
+  "keywords": ["redesign", "ui", "ux", "design", "prototype"]
+}
