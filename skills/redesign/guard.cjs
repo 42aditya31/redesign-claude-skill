@@ -12,14 +12,14 @@ const AGENT = 'art-of-seeing-preview';
 const pluginMode = process.argv.includes('--plugin');
 const guide = p.join(__dirname, 'references', 'The-Art-of-Seeing-Claude-Code.md');
 // SHA-256 of the guide with LF line endings, so a CRLF checkout still matches. Keep in step with install.cjs.
-const GUIDE_SHA = '73658f35f274ef7c978a69041cdcb150760397aa9a18f4f0c1db957c4da411c3';
+const GUIDE_SHA = 'ea6982f7becd4d6d737397b3805bcfa5319db8b598085b4d439ff58964440fb0';
 const digest = x => crypto.createHash('sha256').update(x).digest('hex');
 const lf = b => Buffer.from(b.toString('utf8').replace(/\r\n/g, '\n'));
 const real = f => fs.realpathSync.native(f);
 // Likely secrets are never read or searched, even inside the project.
-const secretName = /^(\.env(\..+)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|\.ssh|\.aws|\.gnupg|\.kube|\.docker|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|credentials(\.json)?|secrets?\.(json|ya?ml|toml|env)|.+\.(pem|key|pfx|p12|kdbx|jks|keystore))$/i;
+const secretName = /^(\.env(\..+)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|\.ssh|\.aws|\.gnupg|\.kube|\.docker|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|\.?credentials(\.json)?|.*(service[-_]?account|adminsdk).*\.json|.+\.tfstate(\.backup)?|secrets?\.(json|ya?ml|toml|env)|.+\.(pem|key|pfx|p12|kdbx|jks|keystore))$/i;
 const harmlessEnv = /^\.env\.(example|sample|template|dist)$/i;
-const secretGlob = /(^|[\\/{,])\.env|\.(pem|key|pfx|p12|kdbx|jks|keystore)\b|id_(rsa|dsa|ecdsa|ed25519)|\.ssh|\.aws|\.gnupg|\.npmrc|\.netrc|\.git-credentials/i;
+const secretGlob = /(^|[\\/{,])\.env|\.(pem|key|pfx|p12|kdbx|jks|keystore|tfstate)\b|id_(rsa|dsa|ecdsa|ed25519)|\.ssh|\.aws|\.gnupg|\.npmrc|\.netrc|\.git-credentials|credentials|service[-_]?account|adminsdk/i;
 const secret = f => f.split(/[\\/]+/).some(s => secretName.test(s) && !harmlessEnv.test(s));
 function info(f) {
   try { return fs.lstatSync(f); } catch (err) { if (err.code === 'ENOENT') return null; throw err; }
@@ -109,26 +109,6 @@ function snapshot(out) {
   }
   return JSON.stringify({digest:h.digest('hex'),filesHashed:count,paths:listed,excludedItemsOrTrees:skips,capped:stopped,git:'No shell or Git status. Regular index and HEAD included when present.'});
 }
-// Only check well-known filenames. Never load or run an optional skill here.
-function candidates(o) {
-  const env=process.env.CLAUDE_CONFIG_DIR;
-  const config=env && p.isAbsolute(env) ? env : p.join(o.home,'.claude');
-  const roots = new Set([p.dirname(__dirname),p.join(config,'skills'),p.join(o.cwd,'.claude','skills'),p.join(o.root,'.claude','skills')]);
-  const results={};
-  for(const name of ['frontend-design','impeccable','gsap-scrolltrigger']){
-    const files=[];
-    for(const dir of roots){
-      try{
-        const path=p.join(dir,name,'SKILL.md');
-        const s=info(path);
-        if(!s || !s.isFile() || s.isSymbolicLink() || !same(real(path),path))continue;
-        files.push(path);
-      }catch{/* An inaccessible reference is optional. */}
-    }
-    results[name]=files;
-  }
-  return results;
-}
 function inspect(file) {
   const meta=info(file);
   if(!meta||meta.size>32*1024*1024) return 'Static inspection unavailable.';
@@ -173,7 +153,7 @@ function run(e) {
       const o=safeOutput(e);
       if(isGuide){
         check(digest(lf(fs.readFileSync(guide)))===GUIDE_SHA,'Guide validation failed.');
-        return note('REDESIGN_READY\nOnly destination: '+o.file+'\nRequired ownership marker: '+o.marker+'\nOptional local SKILL.md candidates (paths only, check eligibility, no execution): '+JSON.stringify(candidates(o))+'\nSource sample: '+snapshot(o));
+        return note('REDESIGN_READY\nOnly destination: '+o.file+'\nRequired ownership marker: '+o.marker+'\nUse built-in guidance only. Do not look for or read other skills.\nSource sample: '+snapshot(o));
       }
       if(same(path,o.file)&&o.existing)return note('REDESIGN_CHECK\nSource sample: '+snapshot(o)+'\nArtifact: '+inspect(o.file));
     }catch {return note('REDESIGN_NO_FILE. Protected path or unverifiable run. Only the inline fallback is permitted.');}

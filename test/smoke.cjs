@@ -8,10 +8,11 @@ const crypto = require('node:crypto');
 const {spawnSync, execFileSync} = require('node:child_process');
 
 const repo = p.resolve(__dirname, '..');
-const {GUIDE_SHA, KNOWN} = require(p.join(repo, 'install.cjs'));
+const {GUIDE_SHA, KNOWN, KNOWN_TEMPLATES} = require(p.join(repo, 'install.cjs'));
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const lf = b => Buffer.from(b.toString('utf8').replace(/\r\n/g, '\n'));
-const tmp = fs.mkdtempSync(p.join(os.tmpdir(), 'redesign-smoke-'));
+// macOS keeps its temp folder behind a symlink (/var -> /private/var), which the installer refuses.
+const tmp = fs.realpathSync.native(fs.mkdtempSync(p.join(os.tmpdir(), 'redesign-smoke-')));
 let failures = 0;
 function ok(cond, name, detail) {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond || !detail ? '' : '\n     ' + detail));
@@ -38,6 +39,8 @@ JSON.parse(fs.readFileSync(p.join(repo, 'hooks', 'hooks.json'), 'utf8'));
 const skillSrc = fs.readFileSync(p.join(repo, 'skills', 'redesign', 'SKILL.md'), 'utf8');
 ok(plugin.version === pkg.version, 'plugin.json and package.json versions match', plugin.version + ' vs ' + pkg.version);
 ok(skillSrc.includes('version: "' + pkg.version + '"'), 'SKILL.md version matches package.json');
+const readme = fs.readFileSync(p.join(repo, 'README.md'), 'utf8');
+ok(readme.includes('npx github:42aditya31/redesign-claude-skill#v' + pkg.version) && readme.includes('· v' + pkg.version), 'README pins and shows the current version');
 ok(/^agent: redesign:art-of-seeing-preview$/m.test(skillSrc), 'SKILL.md names the plugin agent');
 const guardSrc = fs.readFileSync(p.join(repo, 'skills', 'redesign', 'guard.cjs'), 'utf8');
 ok(guardSrc.includes("GUIDE_SHA = '" + GUIDE_SHA + "'"), 'guard.cjs and install.cjs share GUIDE_SHA');
@@ -65,6 +68,14 @@ for (const rel of Object.keys(KNOWN)) {
   const h = sha(lf(fs.readFileSync(p.join(dst, rel))));
   ok(KNOWN[rel].includes(h), 'KNOWN lists this release of ' + rel, "add '" + h + "', // v" + pkg.version + " to KNOWN['" + rel + "'] in install.cjs");
 }
+const tplHash = sha(lf(fs.readFileSync(p.join(repo, 'agent.template.md'))));
+ok(KNOWN_TEMPLATES.includes(tplHash), 'KNOWN_TEMPLATES lists this release of agent.template.md', "add '" + tplHash + "'  // v" + pkg.version + " to KNOWN_TEMPLATES in install.cjs");
+
+// An agent that points at an older Node (for example after switching Node versions) is refreshed.
+const agentPath = p.join(config, 'agents', 'art-of-seeing-preview.md');
+fs.writeFileSync(agentPath, agentFile.replace(JSON.stringify(process.execPath), () => JSON.stringify(p.join(tmp, 'old-node', 'node'))));
+r = install(config);
+ok(r.code === 0 && r.out.includes('Updated') && fs.readFileSync(agentPath, 'utf8') === agentFile, 'refreshes an agent with an old Node path', r.out);
 
 // Upgrade a real v1.1.0 install, rebuilt from Git history (skipped without history).
 let history = true;
@@ -89,6 +100,25 @@ if (history) {
   console.log('skip upgrade test: Git history for v1.1.0 is not available');
 }
 
+// Upgrade a real v1.2.0 install, made by the v1.2.0 installer itself from Git history (skipped without history).
+let v120 = true;
+try { execFileSync('git', ['-C', repo, 'cat-file', '-e', 'af9cb98^{commit}'], {stdio: 'ignore'}); } catch { v120 = false; }
+if (v120) {
+  const rel120 = p.join(tmp, 'release-v120');
+  for (const rel of ['install.cjs', 'package.json', 'agent.template.md', 'skills/redesign/SKILL.md', 'skills/redesign/guard.cjs', 'skills/redesign/references/The-Art-of-Seeing-Claude-Code.md']) {
+    fs.mkdirSync(p.dirname(p.join(rel120, rel)), {recursive: true});
+    fs.writeFileSync(p.join(rel120, rel), execFileSync('git', ['-C', repo, 'show', 'af9cb98:' + rel]));
+  }
+  const config3 = p.join(tmp, 'claude-config-v120');
+  r = node([p.join(rel120, 'install.cjs')], {env: {...process.env, CLAUDE_CONFIG_DIR: config3}});
+  ok(r.code === 0 && r.out.includes('v1.2.0'), 'v1.2.0 installer runs from history', r.out);
+  r = install(config3);
+  ok(r.code === 0 && r.out.includes('Updated to v' + pkg.version), 'upgrades an unmodified v1.2.0 install', r.out);
+  ok(fs.readFileSync(p.join(config3, 'agents', 'art-of-seeing-preview.md'), 'utf8') === agentFile.replace(JSON.stringify(p.join(dst, 'guard.cjs')), () => JSON.stringify(p.join(config3, 'skills', 'redesign', 'guard.cjs'))), 'upgraded v1.2.0 agent matches a fresh install');
+} else {
+  console.log('skip upgrade test: Git history for v1.2.0 is not available');
+}
+
 // A customised install is left alone.
 fs.appendFileSync(p.join(dst, 'SKILL.md'), '\n# my edit\n');
 r = install(config);
@@ -106,6 +136,9 @@ const ev = (tool, input, extra) => ({...base, tool_name: tool, tool_input: input
 ok(denied(guard(g, ev('Bash', {command: 'ls'}))), 'guard denies Bash');
 ok(denied(guard(g, ev('Read', {file_path: p.join(project, '.env')}))), 'guard denies reading .env');
 ok(denied(guard(g, ev('Read', {file_path: p.join(os.homedir(), '.ssh', 'id_ed25519')}))), 'guard denies reading an SSH key');
+ok(denied(guard(g, ev('Read', {file_path: p.join(os.homedir(), '.claude', '.credentials.json')}))), 'guard denies reading Claude Code credentials');
+ok(denied(guard(g, ev('Read', {file_path: p.join(project, 'config', 'my-app-firebase-adminsdk-x1y2.json')}))), 'guard denies reading a service-account key');
+ok(denied(guard(g, ev('Read', {file_path: p.join(project, 'infra', 'terraform.tfstate')}))), 'guard denies reading Terraform state');
 ok(denied(guard(g, ev('Grep', {pattern: 'TOKEN', glob: '.env*'}))), 'guard denies grepping .env files');
 ok(guard(g, ev('Grep', {pattern: 'App'})).out === '', 'guard allows an ordinary Grep');
 ok(guard(g, ev('Read', {file_path: p.join(project, 'src', 'App.tsx')})).out === '', 'guard allows reading source');

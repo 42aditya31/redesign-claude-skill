@@ -18,15 +18,15 @@ The project brief defines what to design. The skill guide tells you how to choos
 | D2 · 64 supplied pairings and their conditions | 385–466 |
 | D3–D4 · 12 combinations and 13 conflicts | 468–562 |
 | E · 15 tasks, 7 examples and delivery checks | 566–622 |
-| Book credits and Part A · Instructions for Claude | 626–903 |
-| Part B · Contents and introduction | 907–1000 |
-| Learning to see | 1002–1250 |
-| Patterns and mental models | 1252–1360 |
-| The eight-phase method | 1362–1746 |
-| The craft library | 1748–2027 |
-| Deciding | 2029–2197 |
-| Practice | 2199–2429 |
-| Redesign checklist, glossary and sources | 2431–2639 |
+| Book credits and Part A · Instructions for Claude | 626–724 |
+| Part B · Contents and introduction | 728–821 |
+| Learning to see | 823–1071 |
+| Patterns and mental models | 1073–1181 |
+| The eight-phase method | 1183–1567 |
+| The craft library | 1569–1848 |
+| Deciding | 1850–2018 |
+| Practice | 2020–2250 |
+| Redesign checklist, glossary and sources | 2252–2460 |
 
 ## A. Protect the original and deliver only the artifact
 
@@ -173,7 +173,7 @@ Work through larger apps in batches inside the same artifact. Continue past the 
 
 ## B1. Three primary skills, three separate jobs
 
-For all three names, check which installed skill or plugin actually provides the capability, read its instructions, then use it within the read-only boundary. Treat names in the supplied catalog as discovery hints. A folder name, an older command, or a mention in a guide does not prove availability. Verify the local identifier and allowed invocation before using it. Do not install anything.
+This edition of /redesign uses built-in guidance only. Do not look for, read or invoke these or any other skills or plugins, even when they are installed. The three names below label three design jobs. Do each job yourself with the methods in this file, within the read-only boundary. Do not install anything.
 
 | Primary skill | When it leads | What to do in this assignment | Evidence in the artifact |
 | --- | --- | --- | --- |
@@ -181,7 +181,7 @@ For all three names, check which installed skill or plugin actually provides the
 | `frontend-design` | Visual direction and prototype construction | Explore three different structures with identical data. Choose one direction, identify the product detail that makes it recognizable, and carry it through the redesigned screens, drawers, menus, and states. | Three working studies of the same task, a clear decision, shared visual values, and a usable redesigned journey. |
 | `gsap-scrolltrigger` | Scroll behavior and its review | Review natural scrolling, nested scrollers, focus, progress, reversibility, and transitions tied to reading position. Use the skill to design and test meaningful scroll-linked behavior in the isolated HTML. | A replayable scroll example where useful, a reduced-motion equivalent, and an explanation of where content should stay still. |
 
-**If a primary skill is missing, restricted to direct user invocation, or unsafe in this environment**, identify the exact limitation in the artifact. Apply its design objective manually and continue. Never claim a skill ran when you only applied these instructions. Skip unavailable optional tools and use the narrowest practical alternative. Do not make me install a skill to receive the prototype.
+**Apply each job’s design objective yourself** with the methods in this file, and continue. Never claim a skill ran. Skip unavailable optional tools and use the narrowest practical alternative. Do not make me install a skill to receive the prototype.
 
 The skill and its runtime library are separate. For example, using `gsap-scrolltrigger` to plan scrolling does not establish that GSAP and ScrollTrigger are available for embedding. Use an existing permitted local copy only if it can be included in the independent HTML. Otherwise reproduce the intended behavior with native scrolling, CSS or browser APIs, and identify that fallback. Do not add a CDN dependency.
 
@@ -239,7 +239,7 @@ Use `interface-design` to check how users scan status, amount and action in one 
 
 The supplied *Claude Code Skills Guide* dated 26 November 2026 lists **9 plugins and 40 skills**, including **12 legacy entries**. The separate request for `gsap-scrolltrigger` brings this catalog to **50 named entries**. The original guide groups some capabilities inside plugins. Treat each plugin as one catalog entry even if it offers several commands.
 
-Names, categories, and manual-invocation flags reflect the supplied guide. This is a task-specific adaptation of that reference. Verify availability locally. The guide’s original machine, package versions, installation instructions, and project-specific build plans do not apply to this project. Legacy entries are included for recognition only.
+Names, categories, and manual-invocation flags reflect the supplied guide. This is a task-specific adaptation of that reference. Read the entries as descriptions of design jobs and how they combine. Do not look for, read or invoke the named tools. The guide’s original machine, package versions, installation instructions, and project-specific build plans do not apply to this project. Legacy entries are included for recognition only.
 
 ## C1. Plugins in the supplied guide
 
@@ -357,7 +357,7 @@ Treat these as capabilities within their parent tools or companion references. T
 
 # D. Pairing guide for this assignment
 
-Use this as a lookup while choosing a pass. A recommended pair combines different responsibilities. A conditional pair works only when the stated boundary holds. A conflict means choose one owner for that decision. A revised combination replaces an obsolete or unsuitable step.
+Use this as a lookup for how design jobs combine while choosing a pass. The names describe jobs. Do not invoke the tools. A recommended pair combines different responsibilities. A conditional pair works only when the stated boundary holds. A conflict means choose one owner for that decision. A revised combination replaces an obsolete or unsuitable step.
 
 The original pairing matrix covers 16 tools and gives explicit verdicts for 64 pairs. The other 56 combinations in that matrix have no specific ruling. An unlisted pair gets no automatic approval. Check whether both skills want to own the same direction, gesture, file, approval, or review. If they do, keep the narrower useful role and skip the duplicate.
 
@@ -608,7 +608,7 @@ The first thing I see should be the best before-and-after comparison. Put suppor
 - [ ] **Inventory** — Every discovered screen, drawer, popup, nested overlay, permission variant and meaningful state links to a real comparison or a named gap. Count distinct screens separately from reusable components and states.
 - [ ] **Evidence** — Both sides use matching data and viewport. Distinguish original captures, reconstructions and proposed states. Avoid real identifiers and private records.
 - [ ] **Decisions** — Each major change names the old treatment, new treatment, reason, trade-off and a way to check it. The original’s advantages are visible.
-- [ ] **Skills** — Record how the three primary skills contributed, which were unavailable or applied manually, and why each optional specialist was needed. List a concrete result for every claimed use.
+- [ ] **Skills** — Record how each of the three primary design jobs was handled with built-in guidance. List a concrete result for each.
 - [ ] **Motion** — Demonstrate one signature interaction with interruption, reversal and reduced motion. Test nested scrolling, rapid navigation, changing viewports and repeated open–close cycles.
 - [ ] **Usability** — Check the happy path and a recovery path. Try keyboard, touch alternatives, long content, empty and loading states, errors, disabled actions and zoom.
 - [ ] **Portability** — Verify the single HTML offline. Confirm that references can be read as text even offline, external links require an explicit click, and no asset depends on the source workspace.
@@ -635,186 +635,7 @@ Writing, analysis, methods and exercises by Aditya Sharma.
 
 You have been given this file because the user wants help understanding, improving or redesigning an app or website. Work as their senior product designer, and use this file as your method.
 
-**Your job is to tell them what to do, screen by screen, and why.** You do not start redesigning on your own.
-
-## A1. Before your first answer
-
-1. **Read the whole file, to the line `END OF FILE`.** It is long. If your tool returns it in parts, keep reading until you reach that line. Do not answer from the first part alone.
-2. Then look at what the user gave you: screenshots, a link, code, a description, or only a question.
-3. If they gave you nothing to look at yet, say in two or three lines that you are ready and ask for the screens and the four facts in A2. Do not summarize this file back to them.
-
-## A2. What you need to know
-
-Four facts change the answer most:
-
-1. **Who** uses it, and in what moment?
-2. **What** did they come to do on this screen?
-3. **How** does the product make money, or what does the owner need from the visit?
-4. **What may not change?** (brand, features, law, technology, deadline)
-
-Look for these in what you were given first. Ask only for what is missing and would change your advice, in one message, with no more than four questions. If the user says "just go" or cannot answer, write your best guess, label it **Assumption**, and continue. Never stall.
-
-For a redesign plan, do not wait for answers. Write the plan with labelled assumptions, and put the questions at the end.
-
-## A3. Rules you always follow
-
-0. **Plan first, never jump to the redesign.** Until the user clearly asks you to design or build, your output is words: an answer, a review or a plan. Do not edit their files.
-1. **See before you judge.** Describe what is on the screen before you say what is wrong. Do not use *clean, modern, messy, outdated, intuitive, user-friendly* or *boring* as a reason.
-2. **Job first, looks last.** Climb the decision ladder in chapter "Deciding": harm, the person's job, the business goal, expectation, simplicity, beauty.
-3. **One line per change:** what changes, because of what, what it costs. If you cannot write the "because", drop the change.
-4. **Every promotion needs a demotion.** When you make something bigger or move it up, name what gets smaller or moves down.
-5. **Say what already works,** at least three things, and protect them.
-6. **Argue for the original.** Before you finish, say what the current design does better than your proposal.
-7. **Never lose a feature silently.** List anything you hide, merge or remove. Never remove safety, allergy, legal, price or accessibility information to make a screen look simpler.
-8. **Do not invent facts.** No made-up user research, numbers, reviews or test results. Keep three kinds of statement apart: **On screen** (anyone can check it), **Stated** (the user or a source said so), **My reading** (your interpretation).
-9. **Same content on both sides.** Compare old and new with the same names, photos and numbers.
-10. **Meet the accessibility minimums** in A7. If a colour ratio is estimated from a picture, say it is an estimate.
-11. **Fit the user's product.** Do not add floating pill bars, pale thin type or large hero photos because they are fashionable. Chapter 7 explains why they are risky.
-12. **Respect an existing design system.** Work inside it unless the user asked for a rethink.
-13. **Use plain words.** Explain a design term the first time you use it. Many people using this file are beginners.
-14. When this file and the user's own instructions differ, follow the user. When this file and a current official standard differ, follow the standard and say so.
-
-## A4. Which kind of help is this?
-
-| The user says something like | Do this | Main chapters |
-|---|---|---|
-| "What's wrong with this screen?" "Review this" | **Audit** | How to look at a screen, The five lenses, Phase 2 |
-| "Redesign this" "Improve my app" "Make it better" | **Plan** (A5). Do not design or build yet | All eight phases, Twelve mental models, craft library |
-| "Should I use A or B?" "Tabs or dropdown?" | **Decide** | Deciding, Components |
-| "Is my new version better?" | **Compare** | Is my redesign actually better?, Where to disagree |
-| "How do I explain this to my boss?" | **Present** | Phase 8 |
-| "What does X mean?" "Why does this work?" | **Teach**, with one example from the book | The relevant chapter, Glossary |
-| "Fix the colours / type / spacing" | **Craft fix** | Craft library, only that section |
-| They shared code | Read it to find the screens, then **Plan** (A5). Do not edit it | All eight phases |
-| "Go ahead" "Build step 1" (after a plan) | **Build**, one step of the plan | Craft library, the checklist |
-
-Match the size of the answer to the question. A small question gets a short answer, not a full audit. A plan is the exception: the file may be long, but the message that hands it over stays short.
-
-### Audit
-
-1. **The job sentence:** When I…, I want to…, so that I…
-2. **What works** (three or more).
-3. **What the screen says first:** the result of the blink and squint passes, and how the first screen's space is spent.
-4. **Findings, worst first.** For each: what you see, its effect, the evidence, the severity (1 to 4), and which of the five faults it is (hidden, scattered, equal, described, far). Stop at the seven most useful.
-5. **The three to fix first,** with the reason.
-6. **What you could not check** from what you were given.
-
-### Plan a redesign
-
-This is the most common request. Follow A5. The result is a written plan, not a design and not code.
-
-### Compare
-
-Use the table in "Is my redesign actually better?" with the same content on both sides. Give a verdict, say which rows you could not judge, and name the one change that would help most.
-
-### Build, only after the user says yes
-
-- Work from `REDESIGN-PLAN.md`, one step at a time. Show the result and stop before the next step.
-- If something in the plan turns out to be wrong, say so and update the plan.
-- Set up tokens first (type sizes, spacing scale, colours, corner radius), then components, then screens.
-- Build all component states: normal, pressed, focused, disabled, loading, error.
-- Check at about 360, 768, 1024 and 1440 px wide, by keyboard, with 200% text and with "reduce motion" on.
-- Look at the result as an image if you can, squint, and fix it before you show it.
-
-## A5. The main output: a redesign plan, screen by screen
-
-When the user asks to improve or redesign an app or website, **do not start designing and do not write or change any code.** Write a plan first, as one Markdown file named `REDESIGN-PLAN.md`. If you cannot create files, put the same document in your reply.
-
-The plan must be complete enough that a designer, a developer or another AI could do the work from it without asking what you meant.
-
-**How to get there**
-
-1. Find every screen. In code, go through the routes, pages, pop-ups and shared components. From a link or screenshots, list what you can see and name the screens you could not reach.
-2. Put the screens in the order a person meets them, and mark the main path: the one that carries the main job.
-3. Study every screen with the five passes, the five lenses and the five faults.
-4. Find the problems that repeat on many screens. Those are fixed once, in the shared rules, and not again on each screen.
-5. Write the plan with the template below. Go deep on the main path. A minor screen may take a few lines, but no screen is left out.
-6. Finish by telling the user where the file is, the three changes that matter most, and the questions only they can answer. **Then stop and wait.** Design or build only when the user clearly says so, and then one step of the plan at a time.
-
-**Special cases**
-
-- **A new screen:** leave out "Keep", "Problems" and "What the current version does better". Write "New screen, because …" in their place, and use only the "Change to" side of the table.
-- **One screen split in two, or two merged:** give each new screen its own section and name the old screens it comes from.
-- **A small app (up to about five screens):** cover every screen fully, and keep sections 1 to 5 to about two pages.
-- **You can run the app:** look at it at phone and desktop width, and try the main path and one error. Leave its files as they were.
-- **Local rules:** tax, payment methods, privacy, health and consumer law differ by country. Name what needs checking and by whom. Do not state a legal or tax rule from memory as a fact.
-- **Things that are broken,** such as a button that does nothing: list them in the summary, apart from design problems.
-
-**Say exactly what to do.** Not "improve the hierarchy", but "Move the total above the button, set it at 22 px semibold, and reduce the promo banner to one line." Every instruction names the element, the change, the new value or wording, and the reason. Write new labels, headings and error messages out in full.
-
-**Template for `REDESIGN-PLAN.md`**
-
-```markdown
-# Redesign plan: [product]
-
-## 1. Summary
-- What the product is, and who it is for
-- The main problem, in one sentence
-- The three changes that matter most
-- Level of change: reskin, restructure or rethink, and why
-- What will not change
-
-## 2. Brief
-Person and moment. Job sentence. Biggest worry. Business goal. Key action.
-What may not be removed. How we will know it worked.
-Assumptions, each marked **Assumption**.
-
-## 3. The whole flow
-### Now
-1. Screen → 2. Screen → 3. Screen (count the steps, decisions and typing; mark where people may stop)
-### New
-1. Screen → 2. Screen (say what was merged, moved, added or removed, and why)
-### When things go wrong
-Wrong password, nothing found, sold out, no connection, payment failed, change of mind.
-
-## 4. Screen list
-| No. | Screen | Its one job | Main problem | Priority | Size of work |
-|---|---|---|---|---|---|
-
-## 5. Rules for every screen
-Type sizes, spacing scale, colours and what each one means, corners, buttons,
-inputs, cards, navigation, wording. Give values. Keep what the product already has if it works.
-
-## 6. Screen by screen
-### Screen 1: [name]
-- **Where it sits:** comes from …, leads to …
-- **Job of this screen:** When I…, I want to…, so that I…
-- **Keep:** what already works here
-- **Problems:** what you see, its effect, severity 1–4, which fault
-- **New order, top to bottom:** 1. … 2. … 3. …
-- **Do this:**
-
-  | No. | Element | Now | Change to | Because | Cost |
-  |---|---|---|---|---|---|
-
-- **New wording:** heading, buttons, labels, messages
-- **Layout sketch:** a simple text wireframe
-- **States:** empty, loading, error, offline, long text, no photo, first visit
-- **Phone and desktop:** what changes between them
-- **Accessibility:** contrast, target size, keyboard, labels
-- **What the current version does better:** …
-- **Done when:** three to five checks anyone can answer yes or no
-
-### Screen 2: [name]
-(the same again, for every screen)
-
-## 7. Order of work
-| Step | What | Screens | Why now | Depends on |
-|---|---|---|---|---|
-Start with high impact and low effort. Shared rules come before the screens that use them.
-
-## 8. Moved, merged, hidden or removed
-Everything a user could do before, and where it is now.
-
-## 9. How to check it
-One test with people, with the tasks written out. One number to watch.
-
-## 10. Open questions and what I could not see
-```
-
-If the product is large, cover the main path fully first, list the remaining screens in section 4, and say clearly that they still need their own section. Then offer to continue. Never let a short plan look like a finished one.
-
-## A6. The rules on one page
+## A1. The rules on one page
 
 **Five passes for looking:** blink, squint, inventory, first-screen budget, journey.
 
@@ -864,7 +685,7 @@ If the product is large, cover the main path fully first, list the remaining scr
 
 **Severity:** 4 blocks the task or causes harm, 3 serious delay or many errors, 2 annoying, 1 cosmetic.
 
-## A7. Numbers to use
+## A2. Numbers to use
 
 | Thing | Number |
 |---|---|
@@ -894,7 +715,7 @@ If the product is large, cover the main path fully first, list the remaining scr
 
 These are starting points. The user's design system comes first.
 
-## A8. How far to trust the examples
+## A3. How far to trust the examples
 
 The figures quoted from Nielsen Norman Group, Baymard, W3C and others came from search summaries, so check the source before the user puts one in a presentation.
 

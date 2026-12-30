@@ -10,7 +10,7 @@ const join=path.join;
 let VERSION='';
 try{VERSION=require('./package.json').version;}catch{/* Shown without a version. */}
 // SHA-256 of the bundled guide with LF line endings. Keep in step with GUIDE_SHA in skills/redesign/guard.cjs.
-const GUIDE_SHA='73658f35f274ef7c978a69041cdcb150760397aa9a18f4f0c1db957c4da411c3';
+const GUIDE_SHA='ea6982f7becd4d6d737397b3805bcfa5319db8b598085b4d439ff58964440fb0';
 // The repository's SKILL.md names the plugin's agent. A personal install uses the bare agent name.
 const PLUGIN_AGENT='agent: redesign:art-of-seeing-preview', PERSONAL_AGENT='agent: art-of-seeing-preview';
 // SHA-256 of installed files from every release, so an unmodified install can be upgraded.
@@ -19,20 +19,32 @@ const KNOWN={
   'SKILL.md':[
     '338ae09f4dc38e41d38037aa329fb2423ef88090ec91120756252ebe391aae5a', // v1.0
     '0807fd8fae71b028e739ec5adf4d65395fbeb367cd0736022841b2c03ff623bd', // v1.1.0
-    '45a845fd5bfe09bb7d15f903bc15bb7032b8486fa7116f9c2b8da53a5193790c'  // v1.2.0
+    '45a845fd5bfe09bb7d15f903bc15bb7032b8486fa7116f9c2b8da53a5193790c', // v1.2.0
+    'bb8d7ae62229820ffb3e4ff4617e86f3a6fb0bf372e9946d4716370ce85deb32'  // v1.2.1
   ],
   'guard.cjs':[
     '50cb859db72ed572ede82d3e395fb8260266167921ee080dee0fedc2c7cabd63', // v1.0
     '0ea263b5f1d0067d7905b9e5e6921bc0971697ba6b8c5583ef41a63801c2ef5b', // v1.1.0
-    '94576104cc0ab8dcb425faa55cae5446b00f15d7dc51067a8ee67d0794067575'  // v1.2.0
+    '94576104cc0ab8dcb425faa55cae5446b00f15d7dc51067a8ee67d0794067575', // v1.2.0
+    '229a672cfad10b6cc641ee03268b17ed3caa3d6b33196b938c51858c9509e1e5'  // v1.2.1
   ],
   'references/The-Art-of-Seeing-Claude-Code.md':[
     '5c700c83314257a926564474694e269ae8a26fa609bf9254d8f21d09ff976859', // v1.0 and v1.1.0 (LF)
-    '73658f35f274ef7c978a69041cdcb150760397aa9a18f4f0c1db957c4da411c3'  // v1.2.0
+    '73658f35f274ef7c978a69041cdcb150760397aa9a18f4f0c1db957c4da411c3', // v1.2.0
+    'ea6982f7becd4d6d737397b3805bcfa5319db8b598085b4d439ff58964440fb0'  // v1.2.1
   ]
 };
+// SHA-256 of agent.template.md from every release. The installed agent is compared with its two paths blanked
+// out, so an agent from an earlier release, or one pointing at an older Node, can still be upgraded.
+const KNOWN_TEMPLATES=[
+  '96c593e2c16457e2f36dbc693de7f6af6522e585958f98d0e538d3fd0dbac844', // v1.1.0 and v1.2.0
+  '87c360ea886eb09796125172cb54150c1c18a2784824d95c808919d072418a15'  // v1.2.1
+];
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const lf=b=>Buffer.from(b.toString('utf8').replace(/\r\n/g,'\n'));
+const unrender=b=>Buffer.from(lf(b).toString('utf8')
+  .replace(/^(\s*command: ).*$/m,(m,a)=>a+'__NODE__')
+  .replace(/^(\s*args: \[).*(\])$/m,(m,a,c)=>a+'__GUARD__'+c));
 function stat(f){try{return fs.lstatSync(f);}catch(e){if(e.code!=='ENOENT')throw e;return null;}}
 function ensure(ok,why){if(!ok)throw Error(why);}
 function directory(f){
@@ -47,8 +59,8 @@ function upgrade(data,known){
     ensure(info?.isFile() && !info.isSymbolicLink() && info.nlink===1,'Existing installation differs. No files changed. Check '+f);
     const original=fs.readFileSync(f);
     if(lf(original).equals(desired))continue;
-    const hashes=known.get(f)||[];
-    ensure(hashes.includes(sha(original))||hashes.includes(sha(lf(original))),'Existing installation differs. No files changed. Check '+f);
+    const {hashes,view}=known.get(f)||{hashes:[],view:b=>b};
+    ensure(hashes.includes(sha(view(original)))||hashes.includes(sha(view(lf(original)))),'Existing installation differs. No files changed. Check '+f);
     updates.push({f,original,desired});
   }
   if(!updates.length)return false;
@@ -98,12 +110,13 @@ function install(){
       buf=Buffer.from(text.replace(PLUGIN_AGENT,()=>PERSONAL_AGENT));
     }
     data.set(join(dst,rel),buf);
-    known.set(join(dst,rel),KNOWN[rel]);
+    known.set(join(dst,rel),{hashes:KNOWN[rel],view:b=>b});
   }
   ensure(sha(data.get(join(dst,'references','The-Art-of-Seeing-Claude-Code.md')))===GUIDE_SHA,'Guide content differs. Use the original files.');
   const tpl=lf(fs.readFileSync(join(__dirname,'agent.template.md'))).toString('utf8');
   const config=tpl.replace('__NODE__',()=>JSON.stringify(process.execPath)).replace('__GUARD__',()=>JSON.stringify(join(dst,'guard.cjs')));
   data.set(ag,Buffer.from(config));
+  known.set(ag,{hashes:KNOWN_TEMPLATES,view:unrender});
   if(stat(dst)||stat(ag)){
     const upgraded=upgrade(data,known);
     console.log((upgraded?'Updated'+(VERSION?' to v'+VERSION:'')+'.':'Already installed.')+' Open a fresh Claude Code session and type /redesign.');
@@ -131,4 +144,4 @@ function install(){
 if(require.main===module){
   try{install();}catch(e){console.error('Setup stopped. '+e.message);process.exitCode=1;}
 }
-module.exports={GUIDE_SHA,KNOWN};
+module.exports={GUIDE_SHA,KNOWN,KNOWN_TEMPLATES};

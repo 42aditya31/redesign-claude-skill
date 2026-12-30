@@ -1,6 +1,6 @@
 {
   "name": "redesign",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Redesigns an existing app's UI as one offline HTML file, with current screens beside proposed ones. Reads the project and never edits it.",
   "author": {
     "name": "Aditya Sharma",
