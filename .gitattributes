@@ -8,4 +8,4 @@
 
 # README media stays on GitHub only: it is left out of the ZIP download and
 # the archive that npx fetches, so installs stay small.
-docs/demo/** export-ignore
+docs/** export-ignore
