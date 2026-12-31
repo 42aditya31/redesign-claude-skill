@@ -4,6 +4,17 @@
 
 Redesign an existing app's UI without touching it. `/redesign` reads your local project and produces one offline HTML file with the current screens beside the proposed ones. Each installation includes the full *Art of Seeing* guide, a manual slash command, an isolated preview agent, and its write guard. It works with Claude Code only.
 
+<p align="center">
+  <a href="docs/demo/redesign-demo.mp4"><img src="docs/demo/redesign-demo.gif" width="960" alt="/redesign demo: a sample app's current home screen, then the redesigned app it produced"></a>
+</p>
+<p align="center"><a href="docs/demo/redesign-demo.mp4"><b>Watch the 50-second demo (MP4)</b></a></p>
+
+| Before | After `/redesign` |
+| :---: | :---: |
+| <img src="docs/demo/before.png" width="300" alt="The sample app's home screen before the redesign"> | <img src="docs/demo/after.png" width="300" alt="The same home screen in the redesigned prototype"> |
+
+The demo is a real run on a small sample app with invented data, using a style reference image. The phones and laptop show the sample app and the generated prototype running live, and the booking is tapped through, not mocked. The project's seven files had the same SHA-256 hashes before and after the run.
+
 ## Do I need other skills?
 
 **No.** Everything `/redesign` uses is built in. It does not look for, read or run other skills or plugins, even if you have them installed. The handbook names a few well-known skills only as labels for the design jobs it covers:

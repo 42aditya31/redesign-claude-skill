@@ -2,3 +2,10 @@
 # install.cjs shebang breaks with CRLF on macOS and Linux.
 * text=auto eol=lf
 *.cmd text eol=crlf
+*.png binary
+*.gif binary
+*.mp4 binary
+
+# README media stays on GitHub only: it is left out of the ZIP download and
+# the archive that npx fetches, so installs stay small.
+docs/demo/** export-ignore
